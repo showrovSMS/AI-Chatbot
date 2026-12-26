@@ -46,11 +46,15 @@
   @keyframes pulse{to{opacity:.4}}
   @media(max-width:480px){.box,.box.big{inset:0;width:100%;height:100dvh;border-radius:0}[data-a="big"]{display:none}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  header{flex-wrap:nowrap;padding:12px}header b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .large .m{font-size:17.5px}
+  textarea{font-size:16px}
+  .acts{display:flex;gap:14px}
   </style><div class="wrap">
   <div class="box" role="dialog" aria-label="Chat" hidden>
-  <header><span class="av">✦</span><b></b><button data-a="new" title="New chat">↻</button><button data-a="save" title="Download chat">⤓</button><button data-a="theme" title="Light or dark">◐</button><!----><button data-a="big">Expand</button><button data-a="close" aria-label="Close">✕</button></header>
+  <header><span class="av">✦</span><b></b><button data-a="new" title="New chat">↻</button><button data-a="save" title="Download chat">⤓</button><button data-a="font" title="Text size">A+</button><button data-a="theme" title="Light or dark">◐</button><!----><button data-a="big">Expand</button><button data-a="close" aria-label="Close">✕</button></header>
   <div class="log" aria-live="polite"></div><div class="chips"></div>
-  <div class="file" hidden></div><form><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain" hidden><button type="button" class="tool clip" title="Attach image, PDF or text (max 3 MB)">📎</button><button type="button" class="tool mic" title="Speak" hidden>🎤</button><textarea rows="1" maxlength="1000" placeholder="Type your question" aria-label="Message"></textarea><button class="send">Send</button></form>
+  <div class="file" hidden></div><form><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain" hidden><button type="button" class="tool clip" title="Attach image, PDF or text (max 3 MB)">📎</button><button type="button" class="tool mic" title="Speak" hidden>🎤</button><textarea rows="1" maxlength="1000" placeholder="Type your question" aria-label="Message"></textarea><button class="send">Send</button><button type="button" class="send stop" hidden>Stop</button></form>
   </div><button class="launch">Chat with us</button></div>`;
   const $ = (s) => root.querySelector(s);
   host.style.setProperty("--c", cfg.color);
@@ -64,11 +68,18 @@
     scroll();
     return el;
   };
+  let last = "", abort;
   const copyButton = (text) => {
-    const b = log.appendChild(document.createElement("button"));
+    const row = log.appendChild(document.createElement("div"));
+    row.className = "acts";
+    const b = row.appendChild(document.createElement("button"));
     b.className = "copy";
     b.textContent = "Copy";
     b.onclick = () => navigator.clipboard.writeText(text).then(() => { b.textContent = "Copied"; });
+    const again = row.appendChild(document.createElement("button"));
+    again.className = "copy";
+    again.textContent = "Ask again";
+    again.onclick = () => ask(last || saved.log.filter((m) => m.u).at(-1)?.t.split(" 📎 ")[0]);
     scroll();
   };
   const key = "chat:" + id;
@@ -111,6 +122,11 @@
   }
   const ask = async (message) => {
     if (!message || send.disabled) return;
+    last = message;
+    abort = new AbortController();
+    let text = "";
+    send.hidden = true;
+    $(".stop").hidden = false;
     const attached = file;
     clearFile();
     const shown = attached ? message + " 📎 " + attached.name : message;
@@ -121,12 +137,11 @@
     const reply = add("Typing…");
     reply.classList.add("wait");
     try {
-      const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" },
+      const r = await fetch(api, { method: "POST", signal: abort.signal, headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chatbotId: id, conversationId: saved.id, message, file: attached }) });
       if (!r.ok) throw new Error(await r.text());
       saved.id = r.headers.get("X-Conversation-Id");
       const reader = r.body.getReader(), dec = new TextDecoder();
-      let text = "";
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -141,7 +156,14 @@
       reply.classList.remove("wait");
       reply.textContent = err.message || "Could not send. Please try again.";
       input.value = message;
+      if (err.name === "AbortError") {
+        reply.textContent = text || "Stopped.";
+        input.value = "";
+        if (text) { saved.log.push({ t: shown, u: true }, { t: text }); save(); }
+      }
     }
+    send.hidden = false;
+    $(".stop").hidden = true;
     send.disabled = newChat.disabled = false;
   };
   ["What services do you offer?", "Pricing", "Project timeline", "আপনাদের সার্ভিস কী কী?"].forEach((q) => {
@@ -153,9 +175,10 @@
     const a = $(".chips").appendChild(document.createElement("a"));
     a.textContent = "Talk to a person";
     a.href = contact;
-    a.target = "_blank";
-    a.rel = "noopener";
+    if (contact.startsWith("#")) { a.textContent = "Get a quote"; a.onclick = () => { box.hidden = true; }; }
+    else { a.target = "_blank"; a.rel = "noopener"; }
   }
+  $(".stop").onclick = () => abort?.abort();
   const toggle = () => { box.hidden = !box.hidden; if (!box.hidden) { scroll(); input.focus(); } };
   $(".launch").onclick = toggle;
   const actions = {
@@ -163,6 +186,7 @@
     theme: () => $(".wrap").classList.toggle("dark"),
     big: () => { $('[data-a="big"]').textContent = box.classList.toggle("big") ? "Shrink" : "Expand"; },
     close: toggle,
+    font: () => $(".wrap").classList.toggle("large"),
     save: () => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([saved.log.map((m) => (m.u ? "You: " : cfg.name + ": ") + m.t).join("\n\n")], { type: "text/plain" }));

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import Lenis from "lenis";
 
 export function OpenChat() {
   return <button className="btn" onClick={() => window.dispatchEvent(new Event("nova:open"))}>Try live demo</button>;
@@ -12,10 +11,9 @@ export default function Orb() {
   useEffect(() => {
     const el = ref.current!;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lenis = calm ? null : new Lenis({ autoRaf: true, anchors: true });
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); }
-    catch { el.classList.add("fallback"); return () => lenis?.destroy(); }
+    catch { el.classList.add("fallback"); return; }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -77,7 +75,6 @@ export default function Orb() {
       orb.geometry.dispose(); orb.material.dispose(); geo.dispose(); (dots.material as THREE.Material).dispose();
       renderer.dispose();
       renderer.domElement.remove();
-      lenis?.destroy();
     };
   }, []);
   return <div ref={ref} className="orb" aria-hidden="true" />;

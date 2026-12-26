@@ -50,6 +50,21 @@
   .large .m{font-size:17.5px}
   textarea{font-size:16px}
   .acts{display:flex;gap:14px}
+  .wrap{--bg:#0b0d1c;--fg:#e8eaf6;--soft:#ffffff12;--line:#ffffff1f}
+  .wrap.dark{--bg:#fff;--fg:#14172b;--soft:#f0f1fa;--line:#e1e3f0}
+  .box{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(22px)}
+  header{background:linear-gradient(120deg,#1b1f4b,var(--c))}
+  .av,.ball{background:radial-gradient(circle at 30% 30%,#8be9ff,#5b5bf0 50%,#2b1668)}
+  header b::after{content:" ● online";font-size:11px;color:#86efac}
+  .hello{text-align:center;animation:in .4s}.ball{width:76px;height:76px;border-radius:50%;margin:6px auto 12px;box-shadow:0 0 36px #5b5bf088;animation:bob 3s ease-in-out infinite}
+  [data-s="thinking"] .av{animation:pulse .5s infinite alternate}
+  .hello h2{font-size:17px;font-weight:600;margin-bottom:14px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cards button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);transition:transform .2s}
+  .cards button:hover{transform:translateY(-3px);border-color:var(--c)}
+  .m strong{font-weight:700}.m code{font-family:monospace}.m a{text-decoration:underline}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+  @media(max-width:480px){form{padding-bottom:calc(12px + env(safe-area-inset-bottom))}header{padding-top:calc(12px + env(safe-area-inset-top))}}
   </style><div class="wrap">
   <div class="box" role="dialog" aria-label="Chat" hidden>
   <header><span class="av">✦</span><b></b><button data-a="new" title="New chat">↻</button><button data-a="save" title="Download chat">⤓</button><button data-a="font" title="Text size">A+</button><button data-a="theme" title="Light or dark">◐</button><!----><button data-a="big">Expand</button><button data-a="close" aria-label="Close">✕</button></header>
@@ -57,14 +72,27 @@
   <div class="file" hidden></div><form><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain" hidden><button type="button" class="tool clip" title="Attach image, PDF or text (max 3 MB)">📎</button><button type="button" class="tool mic" title="Speak" hidden>🎤</button><textarea rows="1" maxlength="1000" placeholder="Type your question" aria-label="Message"></textarea><button class="send">Send</button><button type="button" class="send stop" hidden>Stop</button></form>
   </div><button class="launch">Chat with us</button></div>`;
   const $ = (s) => root.querySelector(s);
-  host.style.setProperty("--c", cfg.color);
+  host.style.setProperty("--c", script.dataset.accent || cfg.color);
+  host.setAttribute("data-lenis-prevent", "");
+  const set = (s) => { $(".wrap").dataset.s = s; window.dispatchEvent(new CustomEvent("nova:state", { detail: s })); };
+  const md = (el, text) => {
+    el.textContent = "";
+    text.replace(/^#+ /gm, "").replace(/^\s*[-*] /gm, "• ").split(/(\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s)\]]+)/).forEach((p) => {
+      const tag = p.startsWith("**") ? "strong" : p.startsWith("`") ? "code" : /^https?:/.test(p) ? "a" : "";
+      if (!tag) return el.append(p);
+      const n = document.createElement(tag);
+      n.textContent = tag === "strong" ? p.slice(2, -2) : tag === "code" ? p.slice(1, -1) : p;
+      if (tag === "a") { n.href = p; n.target = "_blank"; n.rel = "noopener"; }
+      el.append(n);
+    });
+  };
   $("header b").textContent = cfg.name;
   const log = $(".log"), box = $(".box"), input = $("textarea"), send = $(".send");
   const scroll = () => { log.scrollTop = log.scrollHeight; };
   const add = (text, user) => {
     const el = log.appendChild(document.createElement("div"));
     el.className = user ? "m u" : "m";
-    el.textContent = text;
+    if (user) el.textContent = text; else md(el, text);
     scroll();
     return el;
   };
@@ -80,6 +108,12 @@
     again.className = "copy";
     again.textContent = "Ask again";
     again.onclick = () => ask(last || saved.log.filter((m) => m.u).at(-1)?.t.split(" 📎 ")[0]);
+    if (window.speechSynthesis) {
+      const say = row.appendChild(document.createElement("button"));
+      say.className = "copy";
+      say.textContent = "Listen";
+      say.onclick = () => speechSynthesis.speaking ? speechSynthesis.cancel() : speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    }
     scroll();
   };
   const key = "chat:" + id;
@@ -88,7 +122,17 @@
   const save = () => { try { localStorage.setItem(key, JSON.stringify(saved)); } catch {} };
   const render = () => {
     log.textContent = "";
-    add(cfg.welcome);
+    if (!saved.log.length) {
+      const hello = log.appendChild(document.createElement("div"));
+      hello.className = "hello";
+      hello.innerHTML = '<div class="ball"></div><h2></h2><div class="cards"></div>';
+      hello.querySelector("h2").textContent = cfg.welcome;
+      ["What services do you offer?", "What are your prices?", "How does your service work?", "Can I speak to a human?"].forEach((q) => {
+        const b = hello.querySelector(".cards").appendChild(document.createElement("button"));
+        b.textContent = q;
+        b.onclick = () => ask(q);
+      });
+    }
     saved.log.forEach((m) => { add(m.t, m.u); if (!m.u) copyButton(m.t); });
   };
   let file = null;
@@ -117,12 +161,16 @@
       const s = new Speech();
       s.lang = navigator.language;
       s.onresult = (e) => { input.value = e.results[0][0].transcript; input.focus(); };
+      s.onend = () => set("idle");
+      set("listening");
       s.start();
     };
   }
   const ask = async (message) => {
     if (!message || send.disabled) return;
     last = message;
+    $(".hello")?.remove();
+    set("thinking");
     abort = new AbortController();
     let text = "";
     send.hidden = true;
@@ -146,16 +194,19 @@
         const { done, value } = await reader.read();
         if (done) break;
         reply.classList.remove("wait");
-        reply.textContent = text += dec.decode(value, { stream: true });
+        set("responding");
+        md(reply, text += dec.decode(value, { stream: true }));
         scroll();
       }
       saved.log.push({ t: shown, u: true }, { t: text });
       save();
       copyButton(text);
+      set("idle");
     } catch (err) {
       reply.classList.remove("wait");
       reply.textContent = err.message || "Could not send. Please try again.";
       input.value = message;
+      set(err.name === "AbortError" ? "idle" : "error");
       if (err.name === "AbortError") {
         reply.textContent = text || "Stopped.";
         input.value = "";
@@ -166,7 +217,7 @@
     $(".stop").hidden = true;
     send.disabled = newChat.disabled = false;
   };
-  ["What services do you offer?", "Pricing", "Project timeline", "আপনাদের সার্ভিস কী কী?"].forEach((q) => {
+  ["Pricing", "Project timeline", "আপনাদের সার্ভিস কী কী?"].forEach((q) => {
     const b = $(".chips").appendChild(document.createElement("button"));
     b.textContent = q;
     b.onclick = () => ask(q);
@@ -181,8 +232,13 @@
   $(".stop").onclick = () => abort?.abort();
   const toggle = () => { box.hidden = !box.hidden; if (!box.hidden) { scroll(); input.focus(); } };
   $(".launch").onclick = toggle;
+  window.addEventListener("nova:open", () => { if (box.hidden) toggle(); });
   const actions = {
-    new: () => { saved = { log: [] }; save(); render(); },
+    new: () => {
+      const b = $('[data-a="new"]');
+      if (saved.log.length && b.textContent !== "Clear?") { b.textContent = "Clear?"; setTimeout(() => { b.textContent = "↻"; }, 3000); return; }
+      b.textContent = "↻"; saved = { log: [] }; save(); render(); set("idle");
+    },
     theme: () => $(".wrap").classList.toggle("dark"),
     big: () => { $('[data-a="big"]').textContent = box.classList.toggle("big") ? "Shrink" : "Expand"; },
     close: toggle,

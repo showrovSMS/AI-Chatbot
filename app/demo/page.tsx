@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import Orb, { OpenChat } from "./orb";
 import Contact from "./contact";
 
 const site = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "localhost:3000"}`;
@@ -66,6 +67,23 @@ ol li{counter-increment:s;border-top:3px solid #1f4d3a;padding-top:12px}ol li::b
 @keyframes morph{to{border-radius:63% 37% 38% 62%/55% 60% 40% 45%;transform:rotate(12deg)}}
 @keyframes float{50%{translate:0 -14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html{scroll-behavior:auto;color-scheme:dark}
+body{background:radial-gradient(circle at 80% 0,#2a1f6b80,transparent 45%),radial-gradient(circle at 0 40%,#0b4a6b55,transparent 40%),#070812!important;color:#e8eaf6!important}
+nav{background:#070812b3}
+h1{background:linear-gradient(110deg,#fff 40%,#8be9ff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .8s ease-out}
+.card,details,.contact,.card:first-child{background:#ffffff0a;border:1px solid #ffffff1a;color:inherit;backdrop-filter:blur(14px)}
+@media(min-width:900px){.card:first-child{background:linear-gradient(135deg,#4f46e566,#0891b233)}}
+.btn{background:linear-gradient(120deg,#5b5bf0,#8b5cf6);color:#fff;border:0;cursor:pointer;font:600 16px system-ui}
+.contact .btn{background:#8be9ff;color:#070812}
+.contact input,.contact textarea{background:#0d0f1f;border-color:#ffffff22}
+.contact a{color:#8be9ff}
+ol li{border-color:#8b5cf6}
+.ctas{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.ghost{color:#8be9ff}
+.orb{height:clamp(300px,45vw,460px);min-width:0;position:relative}.orb canvas{display:block}
+.orb.fallback::after{content:"";position:absolute;inset:20%;border-radius:50%;background:radial-gradient(circle at 30% 30%,#8be9ff,#5b5bf0 45%,#1b1145)}
+@supports (animation-timeline:view()){.card,ol li,.contact{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
 
 export default function Demo() {
@@ -78,11 +96,9 @@ export default function Demo() {
         <div>
           <h1>Experience AI-powered customer support</h1>
           <p>Press “Chat with us” and ask Nova Digital Studio, a fictional business, about its services, pricing or timelines.</p>
-          <a className="btn" href={contact}>Get a chatbot for your business</a>
+          <p className="ctas"><OpenChat /><a className="ghost" href={contact}>Build your own AI chatbot</a></p>
         </div>
-        <div className="stage" aria-hidden="true"><div className="blob" /><div className="mock">
-          <p>Hi! How can I help?</p><p>How much is a landing page?</p><p>Landing pages start from $600.</p>
-        </div></div>
+        <Orb />
       </section>
       <h2 id="features">What the chatbot can do</h2>
       <div className="grid">{features.map(([icon, h, text]) => <article className="card" key={h}><span aria-hidden="true">{icon}</span><h3>{h}</h3><p>{text}</p></article>)}</div>
@@ -91,7 +107,7 @@ export default function Demo() {
       <h2 id="faq">Common questions</h2>
       {faqs.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
       <Contact />
-      <Script src="/widget.js" data-chatbot-id="nova-demo" data-contact={contact} strategy="afterInteractive" />
+      <Script src="/widget.js" data-chatbot-id="nova-demo" data-contact={contact} data-accent="#5b5bf0" strategy="afterInteractive" />
     </main>
   );
 }

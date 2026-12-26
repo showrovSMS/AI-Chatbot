@@ -65,6 +65,15 @@
   .m strong{font-weight:700}.m code{font-family:monospace}.m a{text-decoration:underline}
   @keyframes bob{50%{transform:translateY(-8px)}}
   @media(max-width:480px){form{padding-bottom:calc(12px + env(safe-area-inset-bottom))}header{padding-top:calc(12px + env(safe-area-inset-top))}}
+  .log,textarea{scrollbar-width:thin;scrollbar-color:#8b7cf666 transparent}
+  .chips{scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+  @supports selector(::-webkit-scrollbar){
+    .log,textarea{scrollbar-width:auto;scrollbar-color:auto}
+    .log::-webkit-scrollbar,textarea::-webkit-scrollbar{width:5px}
+    .log::-webkit-scrollbar-track,textarea::-webkit-scrollbar-track{background:transparent}
+    .log::-webkit-scrollbar-thumb,textarea::-webkit-scrollbar-thumb{background:linear-gradient(#8be9ff88,#8b5cf688);border-radius:10px}
+    .log::-webkit-scrollbar-thumb:hover{background:linear-gradient(#8be9ff,#8b5cf6)}
+  }
   </style><div class="wrap">
   <div class="box" role="dialog" aria-label="Chat" hidden>
   <header><span class="av">✦</span><b></b><button data-a="new" title="New chat">↻</button><button data-a="save" title="Download chat">⤓</button><button data-a="font" title="Text size">A+</button><button data-a="theme" title="Light or dark">◐</button><!----><button data-a="big">Expand</button><button data-a="close" aria-label="Close">✕</button></header>

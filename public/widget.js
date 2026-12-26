@@ -75,6 +75,13 @@
     .log::-webkit-scrollbar-thumb:hover{background:linear-gradient(#8be9ff,#8b5cf6)}
   }
   @media(max-width:480px){.box:not([hidden])~.launch{display:none}}
+  .rec{margin:0 12px 8px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--soft);text-align:center;animation:in .25s}
+  .rec .dot{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 8px;border-radius:50%;background:#ef4444;font-size:22px;animation:ring 1.3s infinite}
+  .rec.off .dot{animation:none;background:#64748b}
+  .rec p{margin:6px 0 10px;max-height:70px;overflow:auto;min-height:22px}
+  .rec button{margin:0 4px;padding:6px 14px;border:1px solid var(--line);border-radius:20px}
+  .rec button.on{background:var(--c);color:#fff}
+  @keyframes ring{0%{box-shadow:0 0 0 0 #ef4444aa}100%{box-shadow:0 0 0 18px #ef444400}}
   </style><div class="wrap">
   <div class="box" role="dialog" aria-label="Chat" hidden>
   <header><span class="av">✦</span><b></b><button data-a="new" title="New chat">↻</button><button data-a="save" title="Download chat">⤓</button><button data-a="font" title="Text size">A+</button><button data-a="theme" title="Light or dark">◐</button><!----><button data-a="big">Expand</button><button data-a="close" aria-label="Close">✕</button></header>
@@ -164,17 +171,58 @@
     reader.readAsDataURL(f);
   };
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let stopVoice = () => {};
   if (Speech) {
-    const mic = $(".mic");
-    mic.hidden = false;
-    mic.onclick = () => {
-      const s = new Speech();
-      s.lang = navigator.language;
-      s.onresult = (e) => { input.value = e.results[0][0].transcript; input.focus(); };
-      s.onend = () => set("idle");
-      set("listening");
-      s.start();
+    const mic = $(".mic"), panel = box.insertBefore(document.createElement("div"), chip);
+    panel.className = "rec";
+    panel.hidden = true;
+    panel.innerHTML = '<div class="dot">🎤</div><b role="status"></b><p></p><div><button type="button" data-l="bn-BD">বাংলা</button><button type="button" data-l="en-US">English</button><button type="button" class="done">Done</button></div>';
+    const status = panel.querySelector("b"), heard = panel.querySelector("p");
+    let lang = "bn-BD", rec = null, before = "";
+    try { lang = localStorage.getItem("chat:voice") || lang; } catch {}
+    const stop = () => {
+      if (panel.hidden && !rec) return;
+      if (rec) { rec.onresult = rec.onerror = rec.onend = null; rec.abort(); rec = null; }
+      panel.hidden = true;
+      set("idle");
     };
+    stopVoice = stop;
+    const start = () => {
+      stop();
+      before = input.value.trim();
+      panel.hidden = false;
+      panel.classList.remove("off");
+      status.textContent = lang === "bn-BD" ? "শুনছি… বাংলায় বলুন" : "Listening… speak in English";
+      heard.textContent = "";
+      panel.querySelectorAll("[data-l]").forEach((b) => b.classList.toggle("on", b.dataset.l === lang));
+      rec = new Speech();
+      rec.lang = lang;
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.onresult = (e) => {
+        const text = Array.from(e.results, (r) => r[0].transcript).join(" ").trim();
+        heard.textContent = text;
+        input.value = [before, text].filter(Boolean).join(" ").slice(0, 1000);
+      };
+      rec.onerror = (e) => {
+        status.textContent = e.error === "not-allowed" ? "Allow microphone access in your browser."
+          : e.error === "language-not-supported" ? "This browser does not support this language."
+          : "Could not hear you. Choose a language to try again.";
+      };
+      rec.onend = () => { panel.classList.add("off"); set("idle"); };
+      set("listening");
+      rec.start();
+    };
+    mic.hidden = false;
+    mic.onclick = () => (panel.hidden ? start() : stop());
+    panel.querySelectorAll("[data-l]").forEach((b) => {
+      b.onclick = () => {
+        lang = b.dataset.l;
+        try { localStorage.setItem("chat:voice", lang); } catch {}
+        start();
+      };
+    });
+    panel.querySelector(".done").onclick = () => { stop(); input.focus(); };
   }
   const ask = async (message) => {
     if (!message || send.disabled) return;
@@ -185,6 +233,7 @@
     let text = "";
     send.hidden = true;
     $(".stop").hidden = false;
+    stopVoice();
     const attached = file;
     clearFile();
     const shown = attached ? message + " 📎 " + attached.name : message;
@@ -240,7 +289,7 @@
     else { a.target = "_blank"; a.rel = "noopener"; }
   }
   $(".stop").onclick = () => abort?.abort();
-  const toggle = () => { box.hidden = !box.hidden; if (!box.hidden) { scroll(); input.focus(); } };
+  const toggle = () => { stopVoice(); box.hidden = !box.hidden; if (!box.hidden) { scroll(); input.focus(); } };
   $(".launch").onclick = toggle;
   window.addEventListener("nova:open", () => { if (box.hidden) toggle(); });
   const actions = {

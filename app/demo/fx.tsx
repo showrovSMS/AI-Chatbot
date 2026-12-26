@@ -22,6 +22,7 @@ export default function Fx() {
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (t: number) => lenis.raf(t * 1000);
     gsap.ticker.add(tick);
+    document.fonts.ready.then(() => ScrollTrigger.refresh());
     const mm = gsap.matchMedia();
     mm.add("(min-width: 900px)", () => {
       const track = document.querySelector<HTMLElement>(".track")!;
@@ -39,7 +40,7 @@ export default function Fx() {
     let magnet: HTMLElement | null = null;
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      const hit = (e.target as HTMLElement).closest<HTMLElement>("a,button,summary");
+      const hit = (e.target as HTMLElement).closest<HTMLElement>("a,button");
       gsap.to(cursor, { x: e.clientX, y: e.clientY, scale: hit ? 2.6 : 1, opacity: 1, duration: 0.25 });
       if (magnet && magnet !== hit) gsap.to(magnet, { x: 0, y: 0 });
       magnet = hit?.classList.contains("btn") ? hit : null;

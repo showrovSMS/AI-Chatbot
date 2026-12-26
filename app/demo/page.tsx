@@ -3,6 +3,7 @@ import Script from "next/script";
 import Orb, { OpenChat } from "./orb";
 import Contact from "./contact";
 import Fx from "./fx";
+import Faq from "./faq";
 import "./demo.css";
 
 const site = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "localhost:3000"}`;
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
 };
 
 const faqs = [
+  ["Which AI powers this demo?", "It is built on Google Gemini’s free API tier, which has usage limits. Please don’t share private information in the demo."],
+  ["Will my chatbot be free to run?", "A small, low-traffic setup may fit within free tiers. Business use usually needs paid hosting or AI usage, and I will explain the costs before we start."],
   ["How does it learn my business?", "You send your services, FAQs, prices and policies, and they are indexed for your chatbot."],
   ["How do I install it?", "Paste one script tag before the closing body tag of your site."],
   ["Can it match my brand?", "Yes. The name, welcome message and colour are set for each business."],
@@ -43,6 +46,7 @@ export default function Demo() {
         <Orb />
         <h1><span>Your business.</span><span>Now it answers.</span></h1>
         <p>An AI assistant that knows your business and replies to customer questions. Try it with Nova Digital Studio, a fictional company.</p>
+        <p><span className="note">Demo built on a free AI API tier</span></p>
         <p className="ctas"><OpenChat /><a href="#contact">Build your AI</a><span className="status">Live demo. Scroll to explore</span></p>
       </section>
       <section id="intro" className="paper">
@@ -67,7 +71,7 @@ export default function Demo() {
       </section>
       <section id="faq" className="paper faq">
         <h2 data-r>Before you ask</h2>
-        <div>{faqs.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        <Faq items={faqs} />
       </section>
       <section><h2 data-r>Your website deserves a smarter conversation.</h2></section>
       <Contact />

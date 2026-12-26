@@ -55,7 +55,7 @@
   .box{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(22px)}
   header{background:linear-gradient(120deg,#1b1f4b,var(--c))}
   .av,.ball{background:radial-gradient(circle at 30% 30%,#8be9ff,#5b5bf0 50%,#2b1668)}
-  header b::after{content:" ● online";font-size:11px;color:#86efac}
+  header b::after{content:"● online";display:block;font-size:11px;font-weight:400;color:#86efac}
   .hello{text-align:center;animation:in .4s}.ball{width:76px;height:76px;border-radius:50%;margin:6px auto 12px;box-shadow:0 0 36px #5b5bf088;animation:bob 3s ease-in-out infinite}
   [data-s="thinking"] .av{animation:pulse .5s infinite alternate}
   .hello h2{font-size:17px;font-weight:600;margin-bottom:14px}

@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model Client {
+  id       String    @id @default(cuid())
+  name     String
+  chatbots Chatbot[]
+}
+model Chatbot {
+  id             String            @id @default(cuid())
+  clientId       String
+  client         Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  name           String
+  systemPrompt   String
+  welcome        String
+  color          String            @default("#1f4d3a")
+  allowedDomains String[]
+  active         Boolean           @default(true)
+  dailyLimit     Int               @default(200)
+  sources        KnowledgeSource[]
+  conversations  Conversation[]
+}
+model KnowledgeSource {
+  id        String           @id @default(cuid())
+  chatbotId String
+  chatbot   Chatbot          @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  title     String
+  status    String           @default("processing")
+  error     String?
+  createdAt DateTime         @default(now())
+  chunks    KnowledgeChunk[]
+  @@index([chatbotId])
+}
+model KnowledgeChunk {
+  id        String                      @id @default(cuid())
+  sourceId  String
+  source    KnowledgeSource             @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  content   String
+  embedding Unsupported("vector(1536)")?
+  @@index([sourceId])
+}
+model Conversation {
+  id        String    @id @default(cuid())
+  chatbotId String
+  chatbot   Chatbot   @relation(fields: [chatbotId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  messages  Message[]
+  @@index([chatbotId])
+}
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  createdAt      DateTime     @default(now())
+  @@index([conversationId, createdAt])
+}

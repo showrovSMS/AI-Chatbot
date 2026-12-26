@@ -32,11 +32,25 @@
   textarea{flex:1;min-width:0;resize:none;padding:9px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg)}
   .send{background:var(--c);color:#fff;border-radius:14px;padding:0 16px;font-weight:600}
   .send:disabled{opacity:.5}
+  header{background:linear-gradient(130deg,var(--c),#0f2b21)}
+  .av{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff2;margin-right:6px}
+  .box{animation:in .25s ease-out}.m{animation:in .2s ease-out}
+  .launch,.chips button,.send,.tool{transition:transform .15s,background .15s}
+  .launch:hover,.send:hover,.tool:hover{transform:translateY(-2px)}
+  .chips button:hover,.chips a:hover{background:var(--soft)}
+  .chips{flex-wrap:nowrap;overflow-x:auto}.chips>*{white-space:nowrap}
+  .tool{font-size:18px;padding:0 2px}
+  .file{padding:6px 14px;font-size:12.5px;background:var(--soft)}
+  .wait{animation:pulse 1s infinite alternate}
+  @keyframes in{from{opacity:0;transform:translateY(10px)}}
+  @keyframes pulse{to{opacity:.4}}
+  @media(max-width:480px){.box,.box.big{inset:0;width:100%;height:100dvh;border-radius:0}[data-a="big"]{display:none}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   </style><div class="wrap">
   <div class="box" role="dialog" aria-label="Chat" hidden>
-  <header><b></b><button data-a="new">New chat</button><button data-a="theme">Theme</button><button data-a="big">Expand</button><button data-a="close" aria-label="Close">✕</button></header>
+  <header><span class="av">✦</span><b></b><button data-a="new" title="New chat">↻</button><button data-a="save" title="Download chat">⤓</button><button data-a="theme" title="Light or dark">◐</button><!----><button data-a="big">Expand</button><button data-a="close" aria-label="Close">✕</button></header>
   <div class="log" aria-live="polite"></div><div class="chips"></div>
-  <form><textarea rows="1" maxlength="1000" placeholder="Type your question" aria-label="Message"></textarea><button class="send">Send</button></form>
+  <div class="file" hidden></div><form><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf,text/plain" hidden><button type="button" class="tool clip" title="Attach image, PDF or text (max 3 MB)">📎</button><button type="button" class="tool mic" title="Speak" hidden>🎤</button><textarea rows="1" maxlength="1000" placeholder="Type your question" aria-label="Message"></textarea><button class="send">Send</button></form>
   </div><button class="launch">Chat with us</button></div>`;
   const $ = (s) => root.querySelector(s);
   host.style.setProperty("--c", cfg.color);
@@ -66,16 +80,49 @@
     add(cfg.welcome);
     saved.log.forEach((m) => { add(m.t, m.u); if (!m.u) copyButton(m.t); });
   };
+  let file = null;
+  const picker = $("input[type=file]"), chip = $(".file");
+  const clearFile = () => { file = null; picker.value = ""; chip.hidden = true; };
+  $(".clip").onclick = () => picker.click();
+  chip.onclick = clearFile;
+  picker.onchange = () => {
+    const f = picker.files[0];
+    if (!f) return;
+    clearFile();
+    chip.hidden = false;
+    if (f.size > 3e6) { chip.textContent = "File is over 3 MB. Choose a smaller one."; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      file = { name: f.name, type: f.type, data: reader.result.split(",")[1] };
+      chip.textContent = f.name + " (tap to remove). Don’t upload private documents.";
+    };
+    reader.readAsDataURL(f);
+  };
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Speech) {
+    const mic = $(".mic");
+    mic.hidden = false;
+    mic.onclick = () => {
+      const s = new Speech();
+      s.lang = navigator.language;
+      s.onresult = (e) => { input.value = e.results[0][0].transcript; input.focus(); };
+      s.start();
+    };
+  }
   const ask = async (message) => {
     if (!message || send.disabled) return;
+    const attached = file;
+    clearFile();
+    const shown = attached ? message + " 📎 " + attached.name : message;
     send.disabled = true;
     const newChat = $('[data-a="new"]');
     newChat.disabled = true;
-    add(message, true);
+    add(shown, true);
     const reply = add("Typing…");
+    reply.classList.add("wait");
     try {
       const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chatbotId: id, conversationId: saved.id, message }) });
+        body: JSON.stringify({ chatbotId: id, conversationId: saved.id, message, file: attached }) });
       if (!r.ok) throw new Error(await r.text());
       saved.id = r.headers.get("X-Conversation-Id");
       const reader = r.body.getReader(), dec = new TextDecoder();
@@ -83,13 +130,15 @@
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        reply.classList.remove("wait");
         reply.textContent = text += dec.decode(value, { stream: true });
         scroll();
       }
-      saved.log.push({ t: message, u: true }, { t: text });
+      saved.log.push({ t: shown, u: true }, { t: text });
       save();
       copyButton(text);
     } catch (err) {
+      reply.classList.remove("wait");
       reply.textContent = err.message || "Could not send. Please try again.";
       input.value = message;
     }
@@ -114,12 +163,19 @@
     theme: () => $(".wrap").classList.toggle("dark"),
     big: () => { $('[data-a="big"]').textContent = box.classList.toggle("big") ? "Shrink" : "Expand"; },
     close: toggle,
+    save: () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([saved.log.map((m) => (m.u ? "You: " : cfg.name + ": ") + m.t).join("\n\n")], { type: "text/plain" }));
+      a.download = "chat.txt";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    },
   };
   root.querySelectorAll("[data-a]").forEach((b) => { b.onclick = actions[b.dataset.a]; });
   box.onkeydown = (e) => { if (e.key === "Escape") toggle(); };
   const submit = () => {
     if (send.disabled) return;
-    const message = input.value.trim();
+    const message = input.value.trim() || (file ? "Please explain this file." : "");
     input.value = "";
     ask(message);
   };

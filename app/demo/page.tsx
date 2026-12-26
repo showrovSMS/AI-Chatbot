@@ -1,41 +1,79 @@
+import type { Metadata } from "next";
 import Script from "next/script";
 
+const site = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "localhost:3000"}`;
 const contact = process.env.NEXT_PUBLIC_CONTACT_URL || "mailto:you@example.com";
+const title = "AI Chatbot for Business Websites | Live Demo";
+const description = "Try a live AI chatbot that answers from your business information, reads images and PDFs, and installs on any website with one script tag.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site), title, description,
+  alternates: { canonical: "/demo" },
+  openGraph: { title, description, url: "/demo", type: "website" },
+};
+
+const features = [
+  ["💬", "Answers from your business", "Replies using your services, prices and policies, and says when it doesn’t know."],
+  ["📎", "Reads images and PDFs", "Visitors can attach a PNG, JPG, WEBP, PDF or text file up to 3 MB and ask about it."],
+  ["🎤", "Voice typing", "Speak a question instead of typing, in supported browsers."],
+  ["🌐", "Many languages", "Ask in Bangla or English and get a reply in the same language."],
+  ["🧩", "Fits any website", "WordPress, Webflow, Shopify, Wix or plain HTML, with one line of code."],
+  ["⤓", "Keep the conversation", "Copy an answer or download the whole chat."],
+];
+const faqs = [
+  ["How does it learn my business?", "You send your services, FAQs, prices and policies, and they are indexed for your chatbot."],
+  ["How do I install it?", "Paste one script tag before the closing body tag of your site."],
+  ["Can it match my brand?", "Yes. The name, welcome message and colour are set for each business."],
+];
+const ld = { "@context": "https://schema.org", "@type": "FAQPage",
+  mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
+
 const css = `
-.p{max-width:960px;margin:0 auto;padding:0 20px 120px;line-height:1.65}
-.hero{padding:88px 0 56px}
-.hero h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 20px;max-width:14ch}
-.hero p{font-size:1.15rem;max-width:52ch}
-.cta{display:inline-block;background:#1f4d3a;color:#fff;padding:14px 24px;border-radius:40px;text-decoration:none;font-weight:600}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:32px;padding:36px 0;border-top:1px solid #cfdad4}
-.row h3{margin:0 0 6px}.row p{margin:0}
-.end{background:#14201b;color:#eef4f1;border-radius:24px;padding:40px 32px;margin-top:40px}
-.end h2{margin-top:0}.end .cta{background:#eef4f1;color:#14201b}
+body{overflow-x:hidden}.p{max-width:1040px;margin:auto;padding:0 20px 120px;line-height:1.65}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:48px;align-items:center;padding:72px 0}
+h1{font-size:clamp(2.3rem,5.5vw,3.8rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 20px}
+h2{font-size:1.9rem;letter-spacing:-.02em;margin:64px 0 20px}
+.btn{display:inline-block;background:#1f4d3a;color:#fff;padding:14px 26px;border-radius:40px;text-decoration:none;font-weight:600;transition:.2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 24px #1f4d3a55}
+.stage{position:relative;height:380px;perspective:900px}
+.blob{position:absolute;inset:20px;background:linear-gradient(135deg,#7fd1ae,#1f4d3a);border-radius:42% 58% 63% 37%/45% 40% 60% 55%;animation:morph 9s ease-in-out infinite alternate}
+.mock{position:absolute;inset:60px 40px;background:#ffffffe6;border-radius:24px;padding:22px;box-shadow:0 30px 60px #0004;transform:rotateY(-16deg) rotateX(8deg);animation:float 6s ease-in-out infinite;transition:transform .4s}
+.stage:hover .mock{transform:none}
+.mock p{background:#eef2f0;border-radius:14px;padding:10px 14px;margin:0 0 12px;width:fit-content}
+.mock p:nth-child(2){background:#1f4d3a;color:#fff;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.card{background:#fff;border:1px solid #dbe5df;border-radius:20px;padding:24px;transition:.25s}
+.card:hover{transform:translateY(-6px) rotateX(3deg);box-shadow:0 18px 36px #1f4d3a22}
+.card span{font-size:28px}.card h3{margin:8px 0}.card p{margin:0}
+details{background:#fff;border-radius:14px;padding:16px 20px;margin-bottom:10px}summary{cursor:pointer;font-weight:600}
+.end{background:#14201b;color:#fff;border-radius:28px;padding:44px 32px;margin-top:64px}.end h2{margin-top:0}
+@keyframes morph{to{border-radius:63% 37% 38% 62%/55% 60% 40% 45%;transform:rotate(12deg)}}
+@keyframes float{50%{translate:0 -14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
 
 export default function Demo() {
   return (
     <main className="p">
       <style>{css}</style>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <section className="hero">
-        <h1>Experience AI-powered customer support</h1>
-        <p>Press “Chat with us” and ask Nova Digital Studio, a fictional business, about services, pricing or timelines. You can ask in English or Bangla.</p>
-        <a className="cta" href={contact}>Get a chatbot for your business</a>
+        <div>
+          <h1>Experience AI-powered customer support</h1>
+          <p>Press “Chat with us” and ask Nova Digital Studio, a fictional business, about its services, pricing or timelines.</p>
+          <a className="btn" href={contact}>Get a chatbot for your business</a>
+        </div>
+        <div className="stage" aria-hidden="true"><div className="blob" /><div className="mock">
+          <p>Hi! How can I help?</p><p>How much is a landing page?</p><p>Landing pages start from $600.</p>
+        </div></div>
       </section>
-      <section className="row">
-        <div><h3>Answers from your information</h3><p>The assistant is set up to reply from your business details and to say when it doesn’t know.</p></div>
-        <div><h3>Available any time</h3><p>Visitors get replies to common questions outside office hours.</p></div>
-        <div><h3>One line to install</h3><p>Works with Webflow, WordPress, Shopify and plain HTML sites.</p></div>
-      </section>
-      <section className="row">
-        <div><h3>1. Share your details</h3><p>Services, prices, FAQs and policies.</p></div>
-        <div><h3>2. We set up your assistant</h3><p>It learns your information and matches your brand colour.</p></div>
-        <div><h3>3. Paste the code</h3><p>Add one script tag and it goes live.</p></div>
-      </section>
-      <section className="end">
-        <h2>Want an AI chatbot for your business?</h2>
-        <a className="cta" href={contact}>Let’s build yours</a>
-      </section>
+      <h2>What the chatbot can do</h2>
+      <div className="grid">{features.map(([icon, h, text]) => <article className="card" key={h}><span aria-hidden="true">{icon}</span><h3>{h}</h3><p>{text}</p></article>)}</div>
+      <h2>How it works</h2>
+      <ol><li>Share your business details.</li><li>We set up and test your chatbot.</li><li>Paste one script tag and go live.</li></ol>
+      <h2>Common questions</h2>
+      {faqs.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+      <section className="end"><h2>Want an AI chatbot for your business?</h2><a className="btn" href={contact}>Let’s build yours</a></section>
       <Script src="/widget.js" data-chatbot-id="nova-demo" data-contact={contact} strategy="afterInteractive" />
     </main>
   );

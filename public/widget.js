@@ -74,6 +74,7 @@
     .log::-webkit-scrollbar-thumb,textarea::-webkit-scrollbar-thumb{background:linear-gradient(#8be9ff88,#8b5cf688);border-radius:10px}
     .log::-webkit-scrollbar-thumb:hover{background:linear-gradient(#8be9ff,#8b5cf6)}
   }
+  @media(max-width:480px){.box:not([hidden])~.launch{display:none}}
   </style><div class="wrap">
   <div class="box" role="dialog" aria-label="Chat" hidden>
   <header><span class="av">✦</span><b></b><button data-a="new" title="New chat">↻</button><button data-a="save" title="Download chat">⤓</button><button data-a="font" title="Text size">A+</button><button data-a="theme" title="Light or dark">◐</button><!----><button data-a="big">Expand</button><button data-a="close" aria-label="Close">✕</button></header>
